@@ -1,0 +1,98 @@
+services:
+  # 1. PostgreSQL (lưu telemetry, sự kiện, lệnh và nhật ký)
+  postgres:
+    image: postgres:16-alpine
+    container_name: guardian_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-powerguardian}
+      POSTGRES_USER: ${POSTGRES_USER:-powerguardian}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # 2. Mosquitto MQTT Broker (Hạ tầng kết nối thiết bị IoT)
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: guardian_mqtt_broker
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+
+  # 3. Backend Service (MQTT Engine, REST API, WebSocket, PostgreSQL, EVN Billing, HMAC Signing)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: guardian_backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      - PORT=5000
+      - HOST=0.0.0.0
+      - MQTT_URL=${MQTT_URL:-mqtt://broker:1883}
+      - MQTT_USERNAME=${MQTT_USERNAME:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
+      - PGHOST=postgres
+      - PGPORT=5432
+      - PGDATABASE=${POSTGRES_DB:-powerguardian}
+      - PGUSER=${POSTGRES_USER:-powerguardian}
+      - PGPASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      - NODE_ENV=production
+      - TELEMETRY_RETENTION_DAYS=${TELEMETRY_RETENTION_DAYS:-90}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://es.hackerlo.online}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set}
+    depends_on:
+      broker:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  # 4. Virtual IoT Device Simulator (ESP32-WROOM-32E + PZEM-004T + Latching Relay)
+  simulator:
+    profiles: ["demo"]
+    build:
+      context: ./simulator
+      dockerfile: Dockerfile
+    container_name: guardian_simulator
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5050:5050"
+    environment:
+      - DEVICE_ID=dev_8842
+      - MQTT_URL=${MQTT_URL:-mqtt://broker:1883}
+      - MQTT_USERNAME=${MQTT_USERNAME:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
+      - SECRET_KEY=super-secret-iot-hmac-key-2026
+      - HTTP_PORT=5050
+      - SIMULATOR_BIND=0.0.0.0
+    depends_on:
+      - broker
+
+  # 5. Frontend Service (React + Vite + Tailwind CSS + Recharts via Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: guardian_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  postgres_data:

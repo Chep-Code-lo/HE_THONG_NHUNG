@@ -1,0 +1,14 @@
+{
+  "name": "iot-pzem-esp32-simulator",
+  "version": "1.0.0",
+  "description": "Virtual ESP32-WROOM-32E + PZEM-004T + Latching Relay Device Simulator",
+  "main": "virtualDevice.js",
+  "scripts": {
+    "start": "node virtualDevice.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "mqtt": "^5.5.2"
+  }
+}

@@ -1,0 +1,27 @@
+es.hackerlo.online {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "SAMEORIGIN"
+    }
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:5000
+    }
+
+    handle /ws* {
+        reverse_proxy 127.0.0.1:5000
+    }
+
+    handle_path /simulator-api/* {
+        respond 404
+    }
+
+    handle {
+        root * /opt/power-guardian/current/frontend/dist
+        try_files {path} {path}/index.html /index.html
+        file_server
+    }
+}

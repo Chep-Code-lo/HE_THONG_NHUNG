@@ -1,0 +1,21 @@
+# Credentials and machine-local SSH state
+*.pem
+*.key
+.env
+.env.*
+ssh_known_hosts_*
+
+# Node and generated artifacts
+**/node_modules/
+**/.npm/
+frontend/dist/
+
+# Runtime data and SQLite sidecars
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Local OS/editor files
+.DS_Store
+Thumbs.db

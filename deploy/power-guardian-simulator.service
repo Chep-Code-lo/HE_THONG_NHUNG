@@ -1,0 +1,20 @@
+[Unit]
+Description=Power Guardian Virtual Device Simulator
+After=network-online.target mosquitto.service
+Wants=network-online.target
+Requires=mosquitto.service
+
+[Service]
+Type=simple
+User=powerguardian
+Group=powerguardian
+WorkingDirectory=/opt/power-guardian/current/simulator
+EnvironmentFile=/etc/power-guardian/simulator.env
+ExecStart=/usr/local/bin/node virtualDevice.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

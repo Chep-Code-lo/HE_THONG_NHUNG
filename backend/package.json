@@ -1,0 +1,16 @@
+{
+  "name": "iot-power-guardian-backend",
+  "version": "1.0.0",
+  "description": "Backend API & MQTT Engine for IoT Single-Phase Electrical Safety Guardian",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mqtt": "^5.5.2",
+    "pg": "^8.23.1",
+    "ws": "^8.16.0",
+    "xlsx": "^0.18.5"
+  }
+}
